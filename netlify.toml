@@ -1,0 +1,11 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  SECRETS_SCAN_ENABLED = "true"
+
+# Omit scanning sensitive env variables that are intentionally empty during build
+[build.environment.SECRETS_SCAN_OMIT_KEYS]
+  VITE_SUPABASE_URL = "true"
+  VITE_SUPABASE_KEY = "true"
