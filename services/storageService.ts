@@ -1,18 +1,11 @@
 import { Event, Participant } from '../types';
 import { supabase } from './client';
 
-const SESSION_KEY = 'amigo_secreto_user_id';
-const LOCAL_STORAGE_KEY = 'amigo_secreto_data_v2';
-
 // --- MÉTODOS AUXILIARES ---
 
 export const getSessionId = (): string => {
-  let id = localStorage.getItem(SESSION_KEY);
-  if (!id) {
-    id = Math.random().toString(36).substring(2, 15);
-    localStorage.setItem(SESSION_KEY, id);
-  }
-  return id;
+  // Gera um ID único por sessão usando UUID
+  return crypto.randomUUID();
 };
 
 // Mapeamento DB -> Interface Typescript
@@ -39,27 +32,13 @@ const mapParticipantFromDB = (p: any): Participant => {
   };
 };
 
-// --- LOCAL STORAGE HELPERS (FALLBACK) ---
-
-const getLocalEvents = (): Record<string, Event> => {
-  const data = localStorage.getItem(LOCAL_STORAGE_KEY);
-  return data ? JSON.parse(data) : {};
-};
-
-const saveLocalEvents = (events: Record<string, Event>) => {
-  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(events));
-};
-
 // --- MÉTODOS PRINCIPAIS ---
 
 export const getEventByCode = async (code: string): Promise<Event | null> => {
-  // MODO LOCAL STORAGE
   if (!supabase) {
-    const events = getLocalEvents();
-    return events[code] || null;
+    throw new Error('Supabase não foi configurado. Configure as variáveis VITE_SUPABASE_URL e VITE_SUPABASE_KEY no arquivo .env');
   }
 
-  // MODO SUPABASE
   const { data: eventData, error: eventError } = await supabase
     .from('events')
     .select('*')
@@ -79,27 +58,10 @@ export const getEventByCode = async (code: string): Promise<Event | null> => {
 };
 
 export const createEvent = async (code: string, description: string, minPrice: number, date: string): Promise<Event> => {
-  // MODO LOCAL STORAGE
   if (!supabase) {
-    const events = getLocalEvents();
-    if (events[code]) throw new Error('Já existe um evento com este código (Local).');
-    
-    const newEvent: Event = {
-      code,
-      description,
-      minPrice,
-      date,
-      isDrawn: false,
-      creatorId: getSessionId(),
-      participants: []
-    };
-    
-    events[code] = newEvent;
-    saveLocalEvents(events);
-    return newEvent;
+    throw new Error('Supabase não foi configurado. Configure as variáveis VITE_SUPABASE_URL e VITE_SUPABASE_KEY no arquivo .env');
   }
 
-  // MODO SUPABASE
   const exists = await getEventByCode(code);
   if (exists) {
     throw new Error('Já existe um evento com este código.');
@@ -131,30 +93,13 @@ export const createEvent = async (code: string, description: string, minPrice: n
     creatorId: data.creator_id,
     participants: []
   };
-};
+}
 
 export const addParticipant = async (code: string, name: string, desiredGift?: string): Promise<Event> => {
-  // MODO LOCAL STORAGE
   if (!supabase) {
-    const events = getLocalEvents();
-    const event = events[code];
-    if (!event) throw new Error('Evento não encontrado.');
-    if (event.isDrawn) throw new Error('O sorteio já foi realizado.');
-
-    const newParticipant: Participant = {
-      id: crypto.randomUUID(),
-      name,
-      addedBy: getSessionId(),
-      desiredGift,
-      hasViewed: false
-    };
-
-    event.participants.push(newParticipant);
-    saveLocalEvents(events);
-    return event;
+    throw new Error('Supabase não foi configurado. Configure as variáveis VITE_SUPABASE_URL e VITE_SUPABASE_KEY no arquivo .env');
   }
 
-  // MODO SUPABASE
   const event = await getEventByCode(code);
   if (!event) throw new Error('Evento não encontrado.');
   if (event.isDrawn) throw new Error('O sorteio já foi realizado.');
@@ -177,33 +122,10 @@ export const addParticipant = async (code: string, name: string, desiredGift?: s
 };
 
 export const performDraw = async (code: string): Promise<Event> => {
-  // MODO LOCAL STORAGE
   if (!supabase) {
-    const events = getLocalEvents();
-    const event = events[code];
-    if (!event) throw new Error('Evento não encontrado.');
-    if (event.participants.length < 2) throw new Error('É necessário pelo menos 2 participantes.');
-
-    const ids = event.participants.map(p => p.id);
-    // Shuffle logic
-    for (let i = ids.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [ids[i], ids[j]] = [ids[j], ids[i]];
-    }
-
-    // Assign
-    event.participants.forEach(p => {
-      const myIndex = ids.indexOf(p.id);
-      const receiverId = ids[(myIndex + 1) % ids.length];
-      p.gifteeId = receiverId;
-    });
-
-    event.isDrawn = true;
-    saveLocalEvents(events);
-    return event;
+    throw new Error('Supabase não foi configurado. Configure as variáveis VITE_SUPABASE_URL e VITE_SUPABASE_KEY no arquivo .env');
   }
 
-  // MODO SUPABASE
   const event = await getEventByCode(code);
   if (!event) throw new Error('Evento não encontrado.');
   if (event.participants.length < 2) throw new Error('É necessário pelo menos 2 participantes.');
@@ -236,24 +158,12 @@ export const performDraw = async (code: string): Promise<Event> => {
 };
 
 export const markAsViewed = async (code: string, participantIds: string[]): Promise<Event> => {
-  if (participantIds.length === 0) return (await getEventByCode(code)) as Event;
-
-  // MODO LOCAL STORAGE
   if (!supabase) {
-    const events = getLocalEvents();
-    const event = events[code];
-    if (event) {
-      event.participants.forEach(p => {
-        if (participantIds.includes(p.id)) {
-          p.hasViewed = true;
-        }
-      });
-      saveLocalEvents(events);
-    }
-    return event;
+    throw new Error('Supabase não foi configurado. Configure as variáveis VITE_SUPABASE_URL e VITE_SUPABASE_KEY no arquivo .env');
   }
 
-  // MODO SUPABASE
+  if (participantIds.length === 0) return (await getEventByCode(code)) as Event;
+
   const { error } = await supabase
     .from('participants')
     .update({ has_viewed: true })
@@ -265,14 +175,9 @@ export const markAsViewed = async (code: string, participantIds: string[]): Prom
 };
 
 export const deleteEvent = async (code: string) => {
-  // MODO LOCAL STORAGE
   if (!supabase) {
-    const events = getLocalEvents();
-    delete events[code];
-    saveLocalEvents(events);
-    return;
+    throw new Error('Supabase não foi configurado. Configure as variáveis VITE_SUPABASE_URL e VITE_SUPABASE_KEY no arquivo .env');
   }
 
-  // MODO SUPABASE
   await supabase.from('events').delete().eq('code', code);
 };

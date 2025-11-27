@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Event, Participant } from '../types';
 import { getEventByCode, addParticipant, getSessionId, performDraw, markAsViewed, deleteEvent } from '../services/storageService';
 import { Button } from '../components/Button';
-import { getGiftSuggestions } from '../services/geminiService';
+
 
 export const EventRoom: React.FC = () => {
   const { code } = useParams<{ code: string }>();
@@ -18,10 +18,7 @@ export const EventRoom: React.FC = () => {
   const [currentUserSession] = useState(getSessionId());
   const [error, setError] = useState('');
   
-  // AI State
-  const [loadingAI, setLoadingAI] = useState(false);
-  const [suggestions, setSuggestions] = useState<Array<{ idea: string; description: string }>>([]);
-  const [selectedGifteeName, setSelectedGifteeName] = useState<string | null>(null);
+
 
   // Poll for updates from Supabase
   useEffect(() => {
@@ -142,21 +139,7 @@ export const EventRoom: React.FC = () => {
     }
   };
 
-  const handleGetIdeas = async (gifteeName: string) => {
-    if (!event) return;
-    setLoadingAI(true);
-    setSelectedGifteeName(gifteeName);
-    setSuggestions([]);
-    
-    try {
-      const ideas = await getGiftSuggestions(event.description, event.minPrice, gifteeName);
-      setSuggestions(ideas);
-    } catch (err) {
-      alert("Falha ao obter sugestões da IA.");
-    } finally {
-      setLoadingAI(false);
-    }
-  };
+
 
   const generateShareText = () => {
     if (!event) return '';
@@ -420,13 +403,7 @@ export const EventRoom: React.FC = () => {
                                   </div>
                                 )}
 
-                                <Button 
-                                  variant="outline" 
-                                  className="text-xs py-1 px-2 w-full mt-1"
-                                  onClick={() => handleGetIdeas(giftee.name)}
-                                >
-                                  💡 Pedir mais dicas para IA
-                                </Button>
+
                               </div>
                             </div>
                           )}
@@ -486,43 +463,7 @@ export const EventRoom: React.FC = () => {
           </div>
         </div>
 
-        {/* AI Suggestions Modal/Section */}
-        {selectedGifteeName && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm" onClick={() => setSelectedGifteeName(null)}>
-            <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-xl font-bold text-gray-800">
-                  Dicas Extras para {selectedGifteeName}
-                </h3>
-                <button onClick={() => setSelectedGifteeName(null)} className="text-gray-400 hover:text-gray-600">✕</button>
-              </div>
 
-              {loadingAI ? (
-                <div className="py-12 flex flex-col items-center justify-center text-gray-500">
-                  <div className="animate-spin h-8 w-8 border-4 border-primary-500 border-t-transparent rounded-full mb-4"></div>
-                  <p>Consultando o Gemini AI...</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {suggestions.length > 0 ? (
-                    suggestions.map((s, idx) => (
-                      <div key={idx} className="bg-purple-50 p-4 rounded-lg border border-purple-100">
-                        <p className="font-bold text-purple-800">{s.idea}</p>
-                        <p className="text-sm text-purple-600 mt-1">{s.description}</p>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-center text-gray-500">Nenhuma sugestão encontrada.</p>
-                  )}
-                </div>
-              )}
-              
-              <div className="mt-6 flex justify-end">
-                 <Button variant="outline" onClick={() => setSelectedGifteeName(null)}>Fechar</Button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
