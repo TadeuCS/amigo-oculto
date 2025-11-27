@@ -141,10 +141,36 @@ export const performDraw = async (code: string): Promise<Event> => {
   const participants = [...event.participants];
   const ids = participants.map(p => p.id);
 
-  // Shuffle
-  for (let i = ids.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [ids[i], ids[j]] = [ids[j], ids[i]];
+  // Keep shuffling until we find a valid draw (no one with themselves)
+  let validDraw = false;
+  let attempts = 0;
+  const maxAttempts = 100;
+
+  while (!validDraw && attempts < maxAttempts) {
+    attempts++;
+    
+    // Fisher-Yates shuffle
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+    }
+
+    // Validate: no one should draw themselves
+    validDraw = true;
+    for (let i = 0; i < ids.length; i++) {
+      const giverId = ids[i];
+      const receiverId = ids[(i + 1) % ids.length];
+      
+      // If someone gets themselves, this draw is invalid
+      if (giverId === receiverId) {
+        validDraw = false;
+        break;
+      }
+    }
+  }
+
+  if (!validDraw) {
+    throw new Error('Não foi possível gerar um sorteio válido após múltiplas tentativas. Tente novamente.');
   }
 
   // Create updates
