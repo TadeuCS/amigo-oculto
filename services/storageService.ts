@@ -4,8 +4,16 @@ import { supabase } from './client';
 // --- MÉTODOS AUXILIARES ---
 
 export const getSessionId = (): string => {
-  // Gera um ID único por sessão usando UUID
-  return crypto.randomUUID();
+  // Gera um ID único por sessão usando UUID e mantém no localStorage
+  const storageKey = 'amigo-secreto-session-id';
+  let sessionId = localStorage.getItem(storageKey);
+  
+  if (!sessionId) {
+    sessionId = crypto.randomUUID();
+    localStorage.setItem(storageKey, sessionId);
+  }
+  
+  return sessionId;
 };
 
 // Mapeamento DB -> Interface Typescript
