@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Gift box background -->
+  <rect x="20" y="35" width="60" height="45" fill="#EF4444" rx="4"/>
+  
+  <!-- Gift box lid -->
+  <rect x="20" y="30" width="60" height="8" fill="#DC2626" rx="2"/>
+  
+  <!-- Ribbon vertical -->
+  <rect x="47" y="20" width="6" height="65" fill="#FCD34D"/>
+  
+  <!-- Ribbon horizontal -->
+  <rect x="15" y="43" width="70" height="6" fill="#FCD34D"/>
+  
+  <!-- Bow top -->
+  <circle cx="40" cy="28" r="6" fill="#FCD34D"/>
+  <circle cx="60" cy="28" r="6" fill="#FCD34D"/>
+  <circle cx="50" cy="25" r="5" fill="#FCD34D"/>
+  
+  <!-- Shine effect -->
+  <ellipse cx="35" cy="45" rx="12" ry="15" fill="white" opacity="0.2"/>
+</svg>
